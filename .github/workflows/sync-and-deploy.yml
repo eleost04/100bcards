@@ -1,0 +1,58 @@
+name: Sync Upstream & Deploy
+
+on:
+  schedule:
+    # 每天 UTC 02:00（北京时间 10:00）自动检查一次上游更新
+    - cron: '0 2 * * *'
+  workflow_dispatch: # 支持手动一键触发
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Fetch upstream index.html
+        run: |
+          curl -sS --max-time 60 -o upstream.html https://100bcards.com/
+          if [ ! -s upstream.html ]; then
+            echo "Failed to fetch upstream or file is empty"
+            exit 1
+          fi
+          # 检查完整性
+          if ! tail -n 20 upstream.html | grep -q "</html>"; then
+            echo "Fetched HTML is incomplete"
+            exit 1
+          fi
+
+      - name: Check for updates
+        id: check_diff
+        run: |
+          if [ -f index.html ] && cmp -s index.html upstream.html; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "No changes detected from upstream."
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+            mv upstream.html index.html
+            echo "Upstream changes detected!"
+          fi
+
+      - name: Commit and push changes
+        if: steps.check_diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "chore(sync): update 100bcards from upstream [$(date +'%Y-%m-%d %H:%M')]"
+          git push
+
+      - name: Install EdgeOne CLI & Deploy
+        if: steps.check_diff.outputs.changed == 'true'
+        env:
+          PAGES_SOURCE: skills
+          EDGEONE_PAGES_API_TOKEN: ${{ secrets.EDGEONE_PAGES_API_TOKEN }}
+          EDGEONE_PAGES_API_REGION: china
+        run: |
+          npm install -g edgeone@latest
+          edgeone makers deploy . -n 100bcards --json
