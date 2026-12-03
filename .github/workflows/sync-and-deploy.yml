@@ -26,16 +26,20 @@ jobs:
             exit 1
           fi
 
+      - name: Patch upstream HTML
+        run: |
+          python3 scripts/patch.py
+
       - name: Check for updates
         id: check_diff
         run: |
-          if [ -f index.html ] && cmp -s index.html upstream.html; then
+          git status --porcelain
+          if [ -z "$(git status --porcelain)" ]; then
             echo "changed=false" >> $GITHUB_OUTPUT
-            echo "No changes detected from upstream."
+            echo "No changes detected."
           else
             echo "changed=true" >> $GITHUB_OUTPUT
-            mv upstream.html index.html
-            echo "Upstream changes detected!"
+            echo "Changes detected!"
           fi
 
       - name: Commit and push changes
@@ -43,8 +47,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html
-          git commit -m "chore(sync): update 100bcards from upstream [$(date +'%Y-%m-%d %H:%M')]"
+          git add index.html archive-400.woff archive-750.woff sw.js scripts/
+          git commit -m "chore(sync): update 100bcards and apply speed patches [$(date +'%Y-%m-%d %H:%M')]"
           git push
 
       - name: Install EdgeOne CLI & Deploy
