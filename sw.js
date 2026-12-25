@@ -1,10 +1,10 @@
 // 1 in 100 Billion Service Worker (Offline Cache & Instant Loading)
-const CACHE_NAME = '100bcards-cache-v1';
+const CACHE_NAME = '100bcards-cache-3a96c692';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
-  '/archive-400.woff',
-  '/archive-750.woff'
+  '/archive-c2b662dea3f2.woff',
+  '/archive-c9fbf57f8067.woff'
 ];
 
 self.addEventListener('install', (event) => {
